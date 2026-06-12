@@ -1,0 +1,1267 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>余数抽牌游戏 + 求解器框架</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #17202a;
+      --muted: #667085;
+      --line: #d8dde6;
+      --accent: #1f6feb;
+      --danger: #b42318;
+      --ok: #067647;
+      --warn: #a15c00;
+      --shadow: 0 10px 30px rgba(20, 35, 60, 0.08);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 24px 14px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      max-width: 980px;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 24px 40px;
+      display: grid;
+      grid-template-columns: minmax(320px, 460px) minmax(360px, 1fr);
+      grid-template-areas:
+        "left state"
+        "config config";
+      gap: 18px;
+      align-items: start;
+    }
+
+    .left-panel {
+      grid-area: left;
+      display: grid;
+      gap: 18px;
+    }
+
+    .state-panel {
+      grid-area: state;
+    }
+
+    .config-panel {
+      grid-area: config;
+    }
+
+    @media (orientation: portrait) and (max-width: 760px) {
+      main {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+          "state"
+          "left"
+          "config";
+      }
+    }
+
+    @media (max-width: 680px) {
+      header { padding: 22px 16px 10px; }
+      main { padding: 10px 16px 32px; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    h2 {
+      font-size: 18px;
+      margin: 0 0 14px;
+    }
+
+    h3 {
+      font-size: 15px;
+      margin: 18px 0 8px;
+    }
+
+    .section-title-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .grid.two {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .grid.config-grid {
+      grid-template-columns: repeat(4, minmax(140px, 1fr));
+    }
+
+    @media (max-width: 920px) {
+      .grid.config-grid { grid-template-columns: repeat(2, minmax(140px, 1fr)); }
+    }
+
+    @media (max-width: 560px) {
+      .grid.two, .grid.config-grid { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: grid;
+      gap: 5px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    label.inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+    }
+
+    label.inline input {
+      width: auto;
+    }
+
+    input, select, button {
+      font: inherit;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 10px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid rgba(31, 111, 235, 0.18);
+      border-color: var(--accent);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 8px 6px;
+      text-align: right;
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+
+    .table-scroll {
+      max-height: 360px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    .table-scroll table th {
+      position: sticky;
+      top: 0;
+      background: #f9fafb;
+      z-index: 1;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 12px;
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    button.danger {
+      color: var(--danger);
+      border-color: rgba(180, 35, 24, 0.35);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .state-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .state-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px;
+      background: #fbfcfe;
+      min-height: 70px;
+    }
+
+    .metric .label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .metric .value {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .log {
+      height: 260px;
+      overflow: auto;
+      background: #0b1220;
+      color: #dbe7ff;
+      border-radius: 12px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 8px 0 0;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 12px;
+      color: var(--muted);
+      background: #fff;
+      margin: 0;
+    }
+
+    button.pill {
+      cursor: pointer;
+    }
+
+    button.pill:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    button.pill:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .status-ok { color: var(--ok); }
+    .status-warn { color: var(--warn); }
+    .status-danger { color: var(--danger); }
+
+    .solver-output {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      background: #fbfcfe;
+      min-height: 92px;
+      overflow: auto;
+      font-size: 13px;
+    }
+
+    .code-note {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      background: #f0f3f8;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      overflow: auto;
+      font-size: 12px;
+    }
+
+    .small {
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>余数抽牌游戏</h1>
+    <p class="subtitle">
+      单文件网页实现。默认配置来自已保存的 JSON；桌面/横屏为左侧求解器与日志、右侧当前状态、下方配置；手机竖屏为状态、求解器、日志、配置顺序。
+    </p>
+  </header>
+
+  <main>
+    <section class="left-panel">
+      <div class="card" id="solverCard">
+        <h2>求解器接口</h2>
+
+        <div class="grid two">
+          <label>
+            目标
+            <select id="objectiveSelect">
+              <option value="expectedReward" selected>最大化期望总奖励</option>
+            </select>
+          </label>
+          <label>
+            数值精度显示
+            <input id="precisionInput" type="number" min="0" max="8" step="1" value="4" />
+          </label>
+        </div>
+
+        <div class="btn-row">
+          <button class="primary" id="solveBtn">计算当前状态最佳行动</button>
+          <button id="estimateBtn">估算状态规模</button>
+        </div>
+
+        <div class="btn-row">
+          <label class="inline">
+            <input id="autoSolveAfterDrawInput" type="checkbox" />
+            抽牌后自动运行求解
+          </label>
+        </div>
+
+        <div id="solverOutput" class="solver-output" style="margin-top: 12px;">
+          尚未计算。
+        </div>
+
+        <h3>可替换求解器入口</h3>
+        <div class="code-note">
+solver.solve(currentState, config) =&gt; { bestAction, bestValue, actionValues, memoSize }
+        </div>
+      </div>
+
+      <div class="card" id="logCard">
+        <h2>日志</h2>
+        <div id="log" class="log"></div>
+      </div>
+    </section>
+
+    <section class="state-panel">
+      <div class="card" id="stateCard">
+        <h2>当前状态</h2>
+
+        <div class="state-grid">
+          <div class="metric">
+            <div class="label">当前余数</div>
+            <div id="residueMetric" class="value">0</div>
+          </div>
+          <div class="metric">
+            <div class="label">本局已抽</div>
+            <div id="drawnMetric" class="value">0</div>
+          </div>
+          <div class="metric">
+            <div class="label">倍率状态</div>
+            <div id="multiplierMetric" class="value">普通</div>
+          </div>
+          <div class="metric">
+            <div class="label">剩余结算</div>
+            <div id="settleMetric" class="value">3</div>
+          </div>
+          <div class="metric">
+            <div class="label">剩余加倍</div>
+            <div id="doubleMetric" class="value">1</div>
+          </div>
+          <div class="metric">
+            <div class="label">剩余放弃</div>
+            <div id="restartMetric" class="value">1</div>
+          </div>
+        </div>
+
+        <div class="section-title-row">
+          <h3>牌堆</h3>
+          <span class="small">点击抽取指定点数/余数</span>
+        </div>
+        <div id="deckPills" class="pill-row"></div>
+
+        <h3>行动</h3>
+        <div class="actions">
+          <button id="normalBtn">设为普通</button>
+          <button id="doubleBtn">设为加倍</button>
+          <button id="drawBtn" class="primary">随机抽牌</button>
+          <button id="settleBtn">结算</button>
+          <button id="restartBtn" class="danger">放弃重开</button>
+        </div>
+
+        <div class="btn-row">
+          <button id="resetRoundBtn">重置当前局与牌堆</button>
+          <button id="resetGameBtn">重新开始整局</button>
+        </div>
+
+        <p id="rulesHint" class="hint"></p>
+      </div>
+    </section>
+
+    <section class="config-panel">
+      <div class="card" id="configCard">
+        <h2>规则与牌堆配置</h2>
+
+        <div class="grid config-grid">
+          <label>
+            模数 M
+            <input id="modulusInput" type="number" min="2" step="1" value="10" />
+          </label>
+          <label>
+            每局最多抽牌数
+            <input id="maxDrawInput" type="number" min="1" step="1" value="5" />
+          </label>
+          <label>
+            最大结算次数
+            <input id="maxSettleInput" type="number" min="0" step="1" value="3" />
+          </label>
+          <label>
+            最大加倍次数
+            <input id="maxDoubleInput" type="number" min="0" step="1" value="1" />
+          </label>
+          <label>
+            最大放弃重开次数
+            <input id="maxRestartInput" type="number" min="0" step="1" value="1" />
+          </label>
+          <label>
+            加倍锁定张数
+            <input id="doubleLockDrawsInput" type="number" min="0" step="1" value="3" />
+          </label>
+          <label>
+            求解器状态上限
+            <input id="stateLimitInput" type="number" min="1000" step="1000" value="200000" />
+          </label>
+        </div>
+
+        <h3>按余数配置牌数与奖励</h3>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>余数</th>
+                <th>牌数</th>
+                <th>结算基础奖励 G(r)</th>
+              </tr>
+            </thead>
+            <tbody id="residueTable"></tbody>
+          </table>
+        </div>
+
+        <div class="btn-row">
+          <button class="primary" id="applyBtn">应用配置并重置</button>
+          <button id="defaultConfigBtn">恢复默认配置</button>
+          <button id="demoBtn">填入示例</button>
+          <button id="saveConfigBtn">保存配置到文件</button>
+          <button id="loadConfigBtn">从文件读取配置</button>
+          <input id="configFileInput" type="file" accept="application/json,.json" style="display:none;" />
+        </div>
+
+        <p class="hint">
+          当前规则：结算或放弃重开时恢复初始牌堆。倍率初始为普通；在未锁定前，每次抽牌前可自由切换普通/加倍；当抽出的牌使本局已抽张数达到“加倍锁定张数”时，倍率锁定为抽牌前的选择。加倍次数只在以加倍倍率结算时消耗。若锁定张数为 0，则不会因抽牌自动锁定，结算时按当前倍率计算。牌堆中的余数/点数按钮可点击，用于指定抽出该类牌。
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    const DEFAULT_PAYLOAD = {
+  "version": 1,
+  "savedAt": "2026-06-12T15:54:03.012Z",
+  "rules": {
+    "deckResetsOnSettleOrRestart": true,
+    "doubleConsumedOnlyOnSettlement": true,
+    "doubleLockMeaning": "Before the lock draw, multiplier can be changed freely. After the lock draw, multiplier is locked to the pre-draw choice."
+  },
+  "config": {
+    "M": 11,
+    "maxDraw": 5,
+    "maxSettle": 3,
+    "maxDouble": 2,
+    "maxRestart": 3,
+    "doubleLockDraws": 3,
+    "stateLimit": 200000000,
+    "counts": [
+      0,
+      5,
+      5,
+      5,
+      8,
+      6,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "rewards": [
+      0,
+      1000,
+      2000,
+      4000,
+      7500,
+      12000,
+      20000,
+      36000,
+      60000,
+      100000,
+      160000
+    ]
+  }
+};
+
+    const $ = (id) => document.getElementById(id);
+
+    const names = {
+      normal: "设为普通",
+      double: "设为加倍",
+      draw: "随机抽牌",
+      settle: "结算",
+      restart: "放弃重开",
+      none: "无合法行动"
+    };
+
+    let config = null;
+    let state = null;
+    let initialCounts = null;
+    let logLines = [];
+    let autoSolveTimer = null;
+
+    function clampInt(value, min, fallback) {
+      const n = Number.parseInt(value, 10);
+      if (!Number.isFinite(n)) return fallback;
+      return Math.max(min, n);
+    }
+
+    function toNumber(value, fallback = 0) {
+      const n = Number(value);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function sum(arr) {
+      return arr.reduce((a, b) => a + b, 0);
+    }
+
+    function multiplierLabel(m, locked) {
+      const base = m === 2 ? "加倍" : "普通";
+      return `${base}${locked ? "（已锁定）" : "（未锁定）"}`;
+    }
+
+    function setupResidueTable() {
+      const oldRows = Array.from(document.querySelectorAll("#residueTable tr"));
+      const oldCounts = oldRows.map(row => row.querySelector(".countInput")?.value ?? "");
+      const oldRewards = oldRows.map(row => row.querySelector(".rewardInput")?.value ?? "");
+
+      const M = clampInt($("modulusInput").value, 2, 10);
+      $("modulusInput").value = M;
+
+      const tbody = $("residueTable");
+      tbody.innerHTML = "";
+
+      for (let r = 0; r < M; r++) {
+        const tr = document.createElement("tr");
+
+        const tdR = document.createElement("td");
+        tdR.textContent = r;
+
+        const tdC = document.createElement("td");
+        const count = document.createElement("input");
+        count.type = "number";
+        count.min = "0";
+        count.step = "1";
+        count.className = "countInput";
+        count.value = oldCounts[r] ?? "4";
+        tdC.appendChild(count);
+
+        const tdG = document.createElement("td");
+        const reward = document.createElement("input");
+        reward.type = "number";
+        reward.step = "0.01";
+        reward.className = "rewardInput";
+        reward.value = oldRewards[r] ?? String(r === 0 ? 10 : r);
+        tdG.appendChild(reward);
+
+        tr.append(tdR, tdC, tdG);
+        tbody.appendChild(tr);
+      }
+    }
+
+    function readConfig() {
+      const M = clampInt($("modulusInput").value, 2, 10);
+      const maxDraw = clampInt($("maxDrawInput").value, 1, 5);
+      const doubleLockDraws = Math.min(clampInt($("doubleLockDrawsInput").value, 0, 0), maxDraw);
+
+      $("maxDrawInput").value = maxDraw;
+      $("doubleLockDrawsInput").value = doubleLockDraws;
+
+      const counts = Array.from(document.querySelectorAll(".countInput")).slice(0, M)
+        .map(el => clampInt(el.value, 0, 0));
+      const rewards = Array.from(document.querySelectorAll(".rewardInput")).slice(0, M)
+        .map(el => toNumber(el.value, 0));
+
+      return {
+        M,
+        counts,
+        maxDraw,
+        maxSettle: clampInt($("maxSettleInput").value, 0, 3),
+        maxDouble: clampInt($("maxDoubleInput").value, 0, 1),
+        maxRestart: clampInt($("maxRestartInput").value, 0, 1),
+        doubleLockDraws,
+        stateLimit: clampInt($("stateLimitInput").value, 1000, 200000),
+        rewards
+      };
+    }
+
+    function applyConfig() {
+      config = readConfig();
+      initialCounts = [...config.counts];
+      resetGame();
+      log(`已应用配置：M=${config.M}，每局初始牌数=${sum(initialCounts)}，加倍锁定张数=${config.doubleLockDraws}。`);
+    }
+
+    function resetGame() {
+      state = {
+        counts: initialCounts ? [...initialCounts] : [],
+        residue: 0,
+        drawn: 0,
+        multiplier: 1,
+        locked: false,
+        settleLeft: config ? config.maxSettle : 0,
+        doubleLeft: config ? config.maxDouble : 0,
+        restartLeft: config ? config.maxRestart : 0,
+        totalReward: 0
+      };
+      logLines = [];
+      log("整局已重置。");
+      render();
+    }
+
+    function resetRound(consumesRestart = false, resetDeck = true) {
+      state.residue = 0;
+      state.drawn = 0;
+      state.multiplier = 1;
+      state.locked = false;
+      if (resetDeck) state.counts = [...initialCounts];
+      if (consumesRestart) state.restartLeft -= 1;
+      render();
+    }
+
+    function log(msg) {
+      const now = new Date().toLocaleTimeString();
+      logLines.unshift(`[${now}] ${msg}`);
+      $("log").textContent = logLines.slice(0, 160).join("\n");
+    }
+
+    function lockThreshold(cfg = config) {
+      return cfg.doubleLockDraws > 0 ? Math.min(cfg.doubleLockDraws, cfg.maxDraw) : 0;
+    }
+
+    function willLockAfterNextDraw(st = state, cfg = config) {
+      const threshold = lockThreshold(cfg);
+      return !st.locked && threshold > 0 && st.drawn + 1 >= threshold;
+    }
+
+    function canUseCurrentMultiplierForDraw(st = state, cfg = config) {
+      if (st.multiplier !== 2) return true;
+      if (st.locked) return true;
+      return st.doubleLeft > 0;
+    }
+
+    function canUseCurrentMultiplierForSettle(st = state, cfg = config) {
+      if (st.multiplier !== 2) return true;
+      return st.doubleLeft > 0;
+    }
+
+    function canSetNormal() {
+      return state && !state.locked && state.multiplier !== 1 && state.settleLeft > 0;
+    }
+
+    function canSetDouble() {
+      return state && !state.locked && state.multiplier !== 2 && state.doubleLeft > 0 && state.settleLeft > 0;
+    }
+
+    function canDraw() {
+      return state &&
+        state.drawn < config.maxDraw &&
+        sum(state.counts) > 0 &&
+        state.settleLeft > 0 &&
+        canUseCurrentMultiplierForDraw(state, config);
+    }
+
+    function canSettle() {
+      return state &&
+        state.drawn > 0 &&
+        state.settleLeft > 0 &&
+        canUseCurrentMultiplierForSettle(state, config);
+    }
+
+    function canRestart() {
+      return state && state.drawn > 0 && state.restartLeft > 0;
+    }
+
+    function setNormal() {
+      if (!canSetNormal()) return;
+      state.multiplier = 1;
+      log("当前倍率选择设为普通。");
+      render();
+    }
+
+    function setDouble() {
+      if (!canSetDouble()) return;
+      state.multiplier = 2;
+      log("当前倍率选择设为加倍；尚未锁定，因此未消耗加倍次数。");
+      render();
+    }
+
+    function maybeAutoSolveAfterDraw() {
+      if (!$("autoSolveAfterDrawInput").checked) return;
+      if (autoSolveTimer !== null) clearTimeout(autoSolveTimer);
+      autoSolveTimer = setTimeout(() => {
+        autoSolveTimer = null;
+        solveCurrent();
+      }, 0);
+    }
+
+    function drawSpecificResidue(residue, sourceLabel = "指定") {
+      if (!canDraw()) return;
+      if (!Number.isInteger(residue) || residue < 0 || residue >= state.counts.length) return;
+      if (state.counts[residue] <= 0) return;
+
+      const beforeMultiplier = state.multiplier;
+      const locksNow = willLockAfterNextDraw(state, config);
+
+      state.counts[residue] -= 1;
+      state.residue = (state.residue + residue) % config.M;
+      state.drawn += 1;
+
+      let extra = "";
+      if (locksNow) {
+        state.locked = true;
+        if (beforeMultiplier === 2) {
+          extra = "倍率锁定为加倍；加倍次数将在结算时消耗。";
+        } else {
+          extra = "倍率锁定为普通。";
+        }
+      }
+
+      log(`${sourceLabel}抽出余数/点数 ${residue}，当前余数变为 ${state.residue}。${extra}`);
+      render();
+      maybeAutoSolveAfterDraw();
+    }
+
+    function drawCard() {
+      if (!canDraw()) return;
+
+      const total = sum(state.counts);
+      let pick = Math.random() * total;
+      let residue = 0;
+
+      for (let i = 0; i < state.counts.length; i++) {
+        pick -= state.counts[i];
+        if (pick < 0) {
+          residue = i;
+          break;
+        }
+      }
+
+      drawSpecificResidue(residue, "随机");
+    }
+
+    function settle() {
+      if (!canSettle()) return;
+
+      const base = config.rewards[state.residue] ?? 0;
+      const reward = state.multiplier * base;
+
+      let extra = "";
+      if (state.multiplier === 2) {
+        state.doubleLeft -= 1;
+        extra = "以加倍倍率结算，消耗 1 次加倍机会。";
+      }
+
+      state.totalReward += reward;
+      state.settleLeft -= 1;
+
+      log(`结算：余数 ${state.residue}，基础奖励 ${base}，倍率 ${state.multiplier}，获得 ${reward}。${extra}累计奖励 ${state.totalReward}。牌堆已重置。`);
+
+      state.residue = 0;
+      state.drawn = 0;
+      state.multiplier = 1;
+      state.locked = false;
+      state.counts = [...initialCounts];
+
+      render();
+    }
+
+    function restartRound() {
+      if (!canRestart()) return;
+      log("放弃当前局并重开，不获得奖励，不消耗未结算的加倍机会。牌堆已重置。");
+      resetRound(true, true);
+    }
+
+    function render() {
+      if (!state || !config) return;
+
+      $("residueMetric").textContent = state.residue;
+      $("drawnMetric").textContent = `${state.drawn} / ${config.maxDraw}`;
+      $("multiplierMetric").textContent = multiplierLabel(state.multiplier, state.locked);
+      $("settleMetric").textContent = state.settleLeft;
+      $("doubleMetric").textContent = state.doubleLeft;
+      $("restartMetric").textContent = state.restartLeft;
+
+      const deck = $("deckPills");
+      deck.innerHTML = "";
+      state.counts.forEach((c, r) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pill";
+        btn.textContent = `${r}: ${c}`;
+        btn.title = c > 0 ? `点击抽取余数/点数 ${r}` : `余数/点数 ${r} 已无剩余`;
+        btn.disabled = !canDraw() || c <= 0;
+        btn.addEventListener("click", () => drawSpecificResidue(r, "指定"));
+        deck.appendChild(btn);
+      });
+
+      $("normalBtn").disabled = !canSetNormal();
+      $("doubleBtn").disabled = !canSetDouble();
+      $("drawBtn").disabled = !canDraw();
+      $("settleBtn").disabled = !canSettle();
+      $("restartBtn").disabled = !canRestart();
+
+      const totalCards = sum(state.counts);
+      const threshold = lockThreshold(config);
+      let hint = `累计奖励：${state.totalReward}。当前牌堆剩余牌数：${totalCards}。`;
+      if (state.settleLeft <= 0) {
+        hint += " 结算次数已用尽，后续期望奖励为 0。";
+      } else if (state.locked) {
+        hint += ` 倍率已锁定为${state.multiplier === 2 ? "加倍" : "普通"}。`;
+      } else if (threshold > 0 && state.drawn < threshold) {
+        hint += ` 倍率尚未锁定；第 ${threshold} 张抽出后会锁定为抽牌前的选择。`;
+      } else {
+        hint += " 倍率尚未锁定；结算时按当前倍率计算。";
+      }
+
+      if (!state.locked && state.multiplier === 2 && state.doubleLeft <= 0) {
+        hint += " 加倍次数不足，需改为普通。";
+      }
+
+      $("rulesHint").textContent = hint;
+    }
+
+    function collectConfigPayload() {
+      const cfg = readConfig();
+      return {
+        version: 1,
+        savedAt: new Date().toISOString(),
+        rules: {
+          deckResetsOnSettleOrRestart: true,
+          doubleConsumedOnlyOnSettlement: true,
+          doubleLockMeaning: "Before the lock draw, multiplier can be changed freely. After the lock draw, multiplier is locked to the pre-draw choice."
+        },
+        config: {
+          M: cfg.M,
+          maxDraw: cfg.maxDraw,
+          maxSettle: cfg.maxSettle,
+          maxDouble: cfg.maxDouble,
+          maxRestart: cfg.maxRestart,
+          doubleLockDraws: cfg.doubleLockDraws,
+          stateLimit: cfg.stateLimit,
+          counts: cfg.counts,
+          rewards: cfg.rewards
+        }
+      };
+    }
+
+    function saveConfigToFile() {
+      const payload = collectConfigPayload();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+      a.href = url;
+      a.download = `mod-card-game-config-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      log("配置已导出为 JSON 文件。");
+    }
+
+    function applyLoadedConfig(payload, label = "JSON 文件") {
+      const cfg = payload && payload.config ? payload.config : payload;
+      if (!cfg || !Array.isArray(cfg.counts) || !Array.isArray(cfg.rewards)) {
+        throw new Error("配置格式不正确：缺少 counts 或 rewards。");
+      }
+
+      const M = clampInt(cfg.M ?? cfg.counts.length, 2, cfg.counts.length || 10);
+      $("modulusInput").value = M;
+      setupResidueTable();
+
+      document.querySelectorAll(".countInput").forEach((el, i) => {
+        el.value = clampInt(cfg.counts[i] ?? 0, 0, 0);
+      });
+      document.querySelectorAll(".rewardInput").forEach((el, i) => {
+        el.value = toNumber(cfg.rewards[i] ?? 0, 0);
+      });
+
+      $("maxDrawInput").value = clampInt(cfg.maxDraw ?? 5, 1, 5);
+      $("maxSettleInput").value = clampInt(cfg.maxSettle ?? 3, 0, 3);
+      $("maxDoubleInput").value = clampInt(cfg.maxDouble ?? 1, 0, 1);
+      $("maxRestartInput").value = clampInt(cfg.maxRestart ?? 1, 0, 1);
+      $("doubleLockDrawsInput").value = clampInt(cfg.doubleLockDraws ?? 0, 0, 0);
+      $("stateLimitInput").value = clampInt(cfg.stateLimit ?? 200000, 1000, 200000);
+
+      applyConfig();
+      log(`已载入${label}并重置游戏。`);
+    }
+
+    function loadConfigFromFile(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const payload = JSON.parse(String(reader.result || "{}"));
+          applyLoadedConfig(payload, "JSON 文件");
+        } catch (err) {
+          log(`读取配置失败：${String(err.message || err)}`);
+          $("solverOutput").innerHTML = `<span class="status-danger">读取配置失败：${String(err.message || err)}</span>`;
+        }
+      };
+      reader.onerror = () => {
+        log("读取配置失败：浏览器无法读取该文件。");
+      };
+      reader.readAsText(file, "utf-8");
+    }
+
+    function fillDemo() {
+      $("modulusInput").value = 10;
+      setupResidueTable();
+
+      const counts = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4];
+      const rewards = [20, 0, 1, 2, 4, 6, 8, 10, 12, 15];
+
+      document.querySelectorAll(".countInput").forEach((el, i) => el.value = counts[i] ?? 0);
+      document.querySelectorAll(".rewardInput").forEach((el, i) => el.value = rewards[i] ?? 0);
+
+      $("maxDrawInput").value = 5;
+      $("maxSettleInput").value = 3;
+      $("maxDoubleInput").value = 1;
+      $("maxRestartInput").value = 1;
+      $("doubleLockDrawsInput").value = 3;
+      $("stateLimitInput").value = 200000;
+      applyConfig();
+    }
+
+    function cloneStateForSolver() {
+      return {
+        c: [...state.counts],
+        r: state.residue,
+        t: state.drawn,
+        m: state.multiplier,
+        locked: state.locked,
+        s: state.settleLeft,
+        d: state.doubleLeft,
+        q: state.restartLeft
+      };
+    }
+
+    const solver = {
+      solve(start, cfg) {
+        const memo = new Map();
+        const policy = new Map();
+        const limit = cfg.stateLimit;
+
+        function key(st) {
+          return `${st.c.join(",")}|${st.r}|${st.t}|${st.m}|${st.locked ? 1 : 0}|${st.s}|${st.d}|${st.q}`;
+        }
+
+        function roundedZero(x) {
+          return Math.abs(x) < 1e-12 ? 0 : x;
+        }
+
+        function availableChoices(st) {
+          if (st.locked) return [st.m];
+          const choices = [1];
+          if (st.d > 0) choices.push(2);
+          return choices;
+        }
+
+        function nextRoundState(st, nextS, nextD, nextQ) {
+          return {
+            c: [...cfg.initialCounts],
+            r: 0,
+            t: 0,
+            m: 1,
+            locked: false,
+            s: nextS,
+            d: nextD,
+            q: nextQ
+          };
+        }
+
+        function drawValue(st, choice) {
+          if (st.t >= cfg.maxDraw) return null;
+
+          const total = sum(st.c);
+          if (total <= 0) return null;
+          if (choice === 2 && !st.locked && st.d <= 0) return null;
+
+          const threshold = cfg.doubleLockDraws > 0 ? Math.min(cfg.doubleLockDraws, cfg.maxDraw) : 0;
+          const locksNow = !st.locked && threshold > 0 && st.t + 1 >= threshold;
+
+          let ev = 0;
+          for (let i = 0; i < cfg.M; i++) {
+            const count = st.c[i] || 0;
+            if (count <= 0) continue;
+
+            const nextC = [...st.c];
+            nextC[i] -= 1;
+
+            const nextD = st.d;
+            const nextLocked = st.locked || locksNow;
+
+            ev += (count / total) * V({
+              c: nextC,
+              r: (st.r + i) % cfg.M,
+              t: st.t + 1,
+              m: choice,
+              locked: nextLocked,
+              s: st.s,
+              d: nextD,
+              q: st.q
+            });
+          }
+          return ev;
+        }
+
+        function settleValue(st, choice) {
+          if (st.t <= 0 || st.s <= 0) return null;
+          if (choice === 2 && st.d <= 0) return null;
+
+          let nextD = st.d;
+          if (choice === 2) nextD -= 1;
+
+          const reward = choice * (cfg.rewards[st.r] ?? 0);
+          return reward + V(nextRoundState(st, st.s - 1, nextD, st.q));
+        }
+
+        function restartValue(st) {
+          if (st.t <= 0 || st.q <= 0) return null;
+          return V(nextRoundState(st, st.s, st.d, st.q - 1));
+        }
+
+        function progressActionsForChoice(st, choice) {
+          const values = {};
+          const dv = drawValue(st, choice);
+          if (dv !== null) values.draw = dv;
+
+          const sv = settleValue(st, choice);
+          if (sv !== null) values.settle = sv;
+
+          const rv = restartValue(st);
+          if (rv !== null) values.restart = rv;
+
+          return values;
+        }
+
+        function V(st) {
+          if (st.s <= 0) return 0;
+
+          const k = key(st);
+          if (memo.has(k)) return memo.get(k);
+
+          if (memo.size > limit) {
+            throw new Error(`状态数超过上限 ${limit}。可提高上限，或减少牌数/模数/次数。`);
+          }
+
+          const actionValues = {};
+          let bestAction = null;
+          let bestValue = -Infinity;
+
+          function consider(action, value) {
+            value = roundedZero(value);
+            if (!(action in actionValues) || value > actionValues[action]) {
+              actionValues[action] = value;
+            }
+            if (value > bestValue) {
+              bestValue = value;
+              bestAction = action;
+            }
+          }
+
+          for (const choice of availableChoices(st)) {
+            const values = progressActionsForChoice(st, choice);
+
+            for (const [underlyingAction, value] of Object.entries(values)) {
+              let visibleAction = underlyingAction;
+
+              if (!st.locked && choice !== st.m && underlyingAction !== "restart") {
+                visibleAction = choice === 2 ? "double" : "normal";
+              }
+
+              consider(visibleAction, value);
+            }
+          }
+
+          if (bestAction === null) {
+            bestAction = "none";
+            bestValue = 0;
+          }
+
+          memo.set(k, bestValue);
+          policy.set(k, { bestAction, bestValue, actionValues });
+          return bestValue;
+        }
+
+        const bestValue = V(start);
+        const result = policy.get(key(start)) || { bestAction: "none", bestValue, actionValues: {} };
+        return {
+          ...result,
+          memoSize: memo.size
+        };
+      }
+    };
+
+    function solveCurrent() {
+      const output = $("solverOutput");
+      if (!state || !config) {
+        output.textContent = "请先应用配置。";
+        return;
+      }
+
+      try {
+        const start = cloneStateForSolver();
+        const solverConfig = { ...config, initialCounts: [...initialCounts] };
+        const result = solver.solve(start, solverConfig);
+        const precision = clampInt($("precisionInput").value, 0, 4);
+        const rows = Object.entries(result.actionValues)
+          .sort((a, b) => b[1] - a[1])
+          .map(([action, value]) => `
+            <tr>
+              <td>${names[action] ?? action}</td>
+              <td style="text-align:right;">${value.toFixed(precision)}</td>
+            </tr>
+          `).join("");
+
+        output.innerHTML = `
+          <div><strong>最佳行动：</strong><span class="status-ok">${names[result.bestAction] ?? result.bestAction}</span></div>
+          <div><strong>最优期望后续奖励：</strong>${result.bestValue.toFixed(precision)}</div>
+          <div><strong>已计算状态数：</strong>${result.memoSize.toLocaleString("zh-CN")}</div>
+          <table style="margin-top:10px;">
+            <thead><tr><th>行动</th><th style="text-align:right;">期望价值</th></tr></thead>
+            <tbody>${rows || "<tr><td colspan='2'>无合法行动</td></tr>"}</tbody>
+          </table>
+          <div class="small" style="margin-top:8px;">若最佳行动为“设为加倍/普通”，表示应先切换到该倍率；再次计算通常会给出随后的抽牌/结算行动。</div>
+        `;
+      } catch (err) {
+        output.innerHTML = `<span class="status-danger">${String(err.message || err)}</span>`;
+      }
+    }
+
+    function estimateStateScale() {
+      if (!state || !config) return;
+      const product = state.counts.reduce((acc, c) => acc * (c + 1), 1);
+      const rough = product * config.M * (config.maxDraw + 1) *
+        (config.maxSettle + 1) * (config.maxDouble + 1) * (config.maxRestart + 1) * 2 * 2;
+
+      $("solverOutput").innerHTML = `
+        <div><strong>粗略状态上界：</strong>${rough.toLocaleString("zh-CN")}</div>
+        <div class="small">这是理论上界。额外的 2×2 分别对应倍率选择与锁定状态。实际记忆化搜索通常只访问可达状态。</div>
+      `;
+    }
+
+    $("modulusInput").addEventListener("change", setupResidueTable);
+    $("applyBtn").addEventListener("click", applyConfig);
+    $("defaultConfigBtn").addEventListener("click", () => applyLoadedConfig(DEFAULT_PAYLOAD, "默认配置"));
+    $("demoBtn").addEventListener("click", fillDemo);
+    $("saveConfigBtn").addEventListener("click", saveConfigToFile);
+    $("loadConfigBtn").addEventListener("click", () => $("configFileInput").click());
+    $("configFileInput").addEventListener("change", (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (file) loadConfigFromFile(file);
+      event.target.value = "";
+    });
+
+    $("normalBtn").addEventListener("click", setNormal);
+    $("doubleBtn").addEventListener("click", setDouble);
+    $("drawBtn").addEventListener("click", drawCard);
+    $("settleBtn").addEventListener("click", settle);
+    $("restartBtn").addEventListener("click", restartRound);
+    $("resetRoundBtn").addEventListener("click", () => {
+      log("当前局状态与牌堆已重置，不消耗放弃次数。");
+      resetRound(false, true);
+    });
+    $("resetGameBtn").addEventListener("click", resetGame);
+
+    $("solveBtn").addEventListener("click", solveCurrent);
+    $("estimateBtn").addEventListener("click", estimateStateScale);
+
+    setupResidueTable();
+    applyLoadedConfig(DEFAULT_PAYLOAD, "默认配置");
+  </script>
+</body>
+</html>
