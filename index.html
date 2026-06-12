@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>余数抽牌游戏 + 求解器框架</title>
+  <title>选剑演武模拟与求解器 | Trial of Swordmancy Solver</title>
   <style>
     :root {
       --bg: #f6f7f9;
@@ -355,16 +355,16 @@
 </head>
 <body>
   <header>
-    <h1>余数抽牌游戏</h1>
+    <h1>选剑演武模拟与求解器</h1>
     <p class="subtitle">
-      单文件网页实现。默认配置来自已保存的 JSON；桌面/横屏为左侧求解器与日志、右侧当前状态、下方配置；手机竖屏为状态、求解器、日志、配置顺序。
+      《明日方舟：终末地》活动“选剑演武 / Trial of Swordmancy”的单网页本地模拟与确定性求解器。默认配置已内置；桌面/横屏为左侧求解器与日志、右侧当前状态、下方配置；手机竖屏为状态、求解器、日志、配置顺序。
     </p>
   </header>
 
   <main>
     <section class="left-panel">
       <div class="card" id="solverCard">
-        <h2>求解器接口</h2>
+        <h2>选剑演武求解器</h2>
 
         <div class="grid two">
           <label>
@@ -380,19 +380,19 @@
         </div>
 
         <div class="btn-row">
-          <button class="primary" id="solveBtn">计算当前状态最佳行动</button>
+          <button class="primary" id="solveBtn">求解当前最佳行动</button>
           <button id="estimateBtn">估算状态规模</button>
         </div>
 
         <div class="btn-row">
           <label class="inline">
-            <input id="autoSolveAfterDrawInput" type="checkbox" />
-            抽牌后自动运行求解
+            <input id="autoSolveAfterActionInput" type="checkbox" checked />
+            任意行动后自动运行求解
           </label>
         </div>
 
         <div id="solverOutput" class="solver-output" style="margin-top: 12px;">
-          尚未计算。
+          尚未求解。
         </div>
 
         <h3>可替换求解器入口</h3>
@@ -402,14 +402,14 @@ solver.solve(currentState, config) =&gt; { bestAction, bestValue, actionValues, 
       </div>
 
       <div class="card" id="logCard">
-        <h2>日志</h2>
+        <h2>演武日志</h2>
         <div id="log" class="log"></div>
       </div>
     </section>
 
     <section class="state-panel">
       <div class="card" id="stateCard">
-        <h2>当前状态</h2>
+        <h2>当前演武状态</h2>
 
         <div class="state-grid">
           <div class="metric">
@@ -464,7 +464,7 @@ solver.solve(currentState, config) =&gt; { bestAction, bestValue, actionValues, 
 
     <section class="config-panel">
       <div class="card" id="configCard">
-        <h2>规则与牌堆配置</h2>
+        <h2>选剑演武规则与牌堆配置</h2>
 
         <div class="grid config-grid">
           <label>
@@ -521,7 +521,7 @@ solver.solve(currentState, config) =&gt; { bestAction, bestValue, actionValues, 
         </div>
 
         <p class="hint">
-          当前规则：结算或放弃重开时恢复初始牌堆。倍率初始为普通；在未锁定前，每次抽牌前可自由切换普通/加倍；当抽出的牌使本局已抽张数达到“加倍锁定张数”时，倍率锁定为抽牌前的选择。加倍次数只在以加倍倍率结算时消耗。若锁定张数为 0，则不会因抽牌自动锁定，结算时按当前倍率计算。牌堆中的余数/点数按钮可点击，用于指定抽出该类牌。
+          当前规则按“选剑演武 / Trial of Swordmancy”模拟：结算或放弃重开时恢复初始牌堆。倍率初始为普通；在未锁定前，每次抽牌前可自由切换普通/加倍；当抽出的牌使本局已抽张数达到“加倍锁定张数”时，倍率锁定为抽牌前的选择。加倍次数只在以加倍倍率结算时消耗。若锁定张数为 0，则不会因抽牌自动锁定，结算时按当前倍率计算。牌堆中的余数/点数按钮可点击，用于指定抽出该类牌。
         </p>
       </div>
     </section>
@@ -769,6 +769,7 @@ solver.solve(currentState, config) =&gt; { bestAction, bestValue, actionValues, 
       state.multiplier = 1;
       log("当前倍率选择设为普通。");
       render();
+      maybeAutoSolveAfterAction();
     }
 
     function setDouble() {
@@ -776,10 +777,11 @@ solver.solve(currentState, config) =&gt; { bestAction, bestValue, actionValues, 
       state.multiplier = 2;
       log("当前倍率选择设为加倍；尚未锁定，因此未消耗加倍次数。");
       render();
+      maybeAutoSolveAfterAction();
     }
 
-    function maybeAutoSolveAfterDraw() {
-      if (!$("autoSolveAfterDrawInput").checked) return;
+    function maybeAutoSolveAfterAction() {
+      if (!$("autoSolveAfterActionInput").checked) return;
       if (autoSolveTimer !== null) clearTimeout(autoSolveTimer);
       autoSolveTimer = setTimeout(() => {
         autoSolveTimer = null;
@@ -811,7 +813,7 @@ solver.solve(currentState, config) =&gt; { bestAction, bestValue, actionValues, 
 
       log(`${sourceLabel}抽出余数/点数 ${residue}，当前余数变为 ${state.residue}。${extra}`);
       render();
-      maybeAutoSolveAfterDraw();
+      maybeAutoSolveAfterAction();
     }
 
     function drawCard() {
@@ -856,12 +858,14 @@ solver.solve(currentState, config) =&gt; { bestAction, bestValue, actionValues, 
       state.counts = [...initialCounts];
 
       render();
+      maybeAutoSolveAfterAction();
     }
 
     function restartRound() {
       if (!canRestart()) return;
       log("放弃当前局并重开，不获得奖励，不消耗未结算的加倍机会。牌堆已重置。");
       resetRound(true, true);
+      maybeAutoSolveAfterAction();
     }
 
     function render() {
@@ -986,6 +990,7 @@ solver.solve(currentState, config) =&gt; { bestAction, bestValue, actionValues, 
         try {
           const payload = JSON.parse(String(reader.result || "{}"));
           applyLoadedConfig(payload, "JSON 文件");
+          maybeAutoSolveAfterAction();
         } catch (err) {
           log(`读取配置失败：${String(err.message || err)}`);
           $("solverOutput").innerHTML = `<span class="status-danger">读取配置失败：${String(err.message || err)}</span>`;
@@ -1215,7 +1220,7 @@ solver.solve(currentState, config) =&gt; { bestAction, bestValue, actionValues, 
             <thead><tr><th>行动</th><th style="text-align:right;">期望价值</th></tr></thead>
             <tbody>${rows || "<tr><td colspan='2'>无合法行动</td></tr>"}</tbody>
           </table>
-          <div class="small" style="margin-top:8px;">若最佳行动为“设为加倍/普通”，表示应先切换到该倍率；再次计算通常会给出随后的抽牌/结算行动。</div>
+          <div class="small" style="margin-top:8px;">若最佳行动为“设为加倍/普通”，表示应先切换到该倍率；启用自动求解后，切换后会自动继续给出下一步建议。</div>
         `;
       } catch (err) {
         output.innerHTML = `<span class="status-danger">${String(err.message || err)}</span>`;
@@ -1235,9 +1240,18 @@ solver.solve(currentState, config) =&gt; { bestAction, bestValue, actionValues, 
     }
 
     $("modulusInput").addEventListener("change", setupResidueTable);
-    $("applyBtn").addEventListener("click", applyConfig);
-    $("defaultConfigBtn").addEventListener("click", () => applyLoadedConfig(DEFAULT_PAYLOAD, "默认配置"));
-    $("demoBtn").addEventListener("click", fillDemo);
+    $("applyBtn").addEventListener("click", () => {
+      applyConfig();
+      maybeAutoSolveAfterAction();
+    });
+    $("defaultConfigBtn").addEventListener("click", () => {
+      applyLoadedConfig(DEFAULT_PAYLOAD, "默认配置");
+      maybeAutoSolveAfterAction();
+    });
+    $("demoBtn").addEventListener("click", () => {
+      fillDemo();
+      maybeAutoSolveAfterAction();
+    });
     $("saveConfigBtn").addEventListener("click", saveConfigToFile);
     $("loadConfigBtn").addEventListener("click", () => $("configFileInput").click());
     $("configFileInput").addEventListener("change", (event) => {
@@ -1254,8 +1268,12 @@ solver.solve(currentState, config) =&gt; { bestAction, bestValue, actionValues, 
     $("resetRoundBtn").addEventListener("click", () => {
       log("当前局状态与牌堆已重置，不消耗放弃次数。");
       resetRound(false, true);
+      maybeAutoSolveAfterAction();
     });
-    $("resetGameBtn").addEventListener("click", resetGame);
+    $("resetGameBtn").addEventListener("click", () => {
+      resetGame();
+      maybeAutoSolveAfterAction();
+    });
 
     $("solveBtn").addEventListener("click", solveCurrent);
     $("estimateBtn").addEventListener("click", estimateStateScale);
